@@ -3,6 +3,7 @@
 # @File    : main.py
 # @Software: PyCharm
 import asyncio
+import os
 import time
 from contextlib import asynccontextmanager
 
@@ -16,6 +17,7 @@ from apps.admin.views import admin_api
 from apps.base.config import (
     ensure_security_settings,
     ensure_settings_row,
+    initialize_system,
     is_runtime_initialized,
     refresh_settings,
 )
@@ -50,6 +52,13 @@ async def lifespan(app: FastAPI):
     # 加载配置（多进程下串行化启动写操作）
     async with db_startup_lock():
         await load_config()
+    auto_setup_password = os.environ.get("AUTO_SETUP_ADMIN_PASSWORD", "").strip()
+    if auto_setup_password and not is_runtime_initialized():
+        try:
+            await initialize_system(admin_password=auto_setup_password)
+            logger.info("已根据 AUTO_SETUP_ADMIN_PASSWORD 自动完成系统初始化")
+        except Exception:
+            logger.exception("自动初始化系统失败")
     # 启动后台任务
     task = asyncio.create_task(delete_expire_files())
     chunk_cleanup_task = asyncio.create_task(clean_incomplete_uploads())
