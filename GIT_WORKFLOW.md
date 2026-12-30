@@ -1,0 +1,131 @@
+# Git 同步与协作工作流
+
+本文档记录本仓库（Fork 自官方仓库）的 Git 配置与日常同步流程，避免个人改动与官方更新互相干扰。
+
+## 仓库与远程
+
+| Remote | 地址 | 用途 |
+| --- | --- | --- |
+| `origin` | https://github.com/wxy0719/FileCodeBox.git | 自己的 Fork，存放个人改动 |
+| `upstream` | https://github.com/vastsa/FileCodeBox.git | 官方仓库，只读，用于同步更新 |
+
+分支约定：
+
+- `master`：与官方保持完全一致，不提交任何个人改动
+- `feat/uploader-ip`：个人功能分支，所有修改都在此分支进行
+
+本地 Git 身份（仅本仓库生效）：
+
+```bash
+user.name  = wxy0719
+user.email = 33924704+wxy0719@users.noreply.github.com
+```
+
+查看当前配置：
+
+```bash
+git remote -v
+git branch -vv
+git config --local --list | grep user
+```
+
+## 一次性初始化（已完成，备查）
+
+```bash
+# 1. 将原指向官方的 origin 改名为 upstream
+git remote rename origin upstream
+
+# 2. 添加自己的 Fork 作为 origin
+git remote add origin https://github.com/wxy0719/FileCodeBox.git
+
+# 3. 创建并切换到功能分支
+git checkout -b feat/uploader-ip
+
+# 4. 首次推送分支并建立跟踪
+git push -u origin feat/uploader-ip
+```
+
+## 日常开发
+
+在 `feat/uploader-ip` 分支上修改、提交、推送：
+
+```bash
+git add <文件>
+git commit -m "说明"
+git push
+```
+
+## 同步官方更新
+
+官方仓库有新提交后，依次执行：
+
+```bash
+# 1. 拉取官方最新提交（只更新 upstream/master 引用，不动工作区）
+git fetch upstream
+
+# 2. 更新本地 master（只允许快进，保证 master 始终是官方的直线历史）
+git checkout master
+git merge --ff-only upstream/master
+
+# 3. 把 master 推送到自己的 Fork
+git push origin master
+
+# 4. 回到功能分支，把个人提交变基到最新 master 之上
+git checkout feat/uploader-ip
+git rebase master
+
+# 5. rebase 改写了历史，需强制推送功能分支
+git push -f origin feat/uploader-ip
+```
+
+### rebase 冲突处理
+
+若官方也改了同一文件的同一位置，`git rebase master` 会暂停并提示冲突：
+
+1. 打开冲突文件，按 `<<<<<<<` / `=======` / `>>>>>>>` 标记保留正确内容并删除标记
+2. `git add <冲突文件>`
+3. `git rebase --continue`
+4. 想放弃本次 rebase 回到原状：`git rebase --abort`
+
+注意：只对功能分支强推，永远不要对 `master` 强推。
+
+## 网络问题处理
+
+本机直连 GitHub 偶尔超时/卡住，按情况处理：
+
+### 1. 拉取/克隆慢时临时走镜像
+
+```bash
+# 开启镜像替换（之后所有 https://github.com/ 地址自动改走 gh-proxy.com）
+git config url."https://gh-proxy.com/https://github.com/".insteadOf "https://github.com/"
+
+# 用完取消
+git config --unset url."https://gh-proxy.com/https://github.com/".insteadOf
+```
+
+### 2. 推送/拉取偶发连接超时
+
+多为瞬时网络问题，直接重试即可，例如：
+
+```bash
+for i in 1 2 3; do git push && break; echo "第 $i 次失败，重试..."; sleep 3; done
+```
+
+### 3. gh CLI 登录
+
+```bash
+gh auth status          # 查看登录状态
+gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key
+```
+
+按提示在浏览器打开 https://github.com/login/device 输入一次性码完成授权。若登录时报 `dial tcp ... i/o timeout`，说明授权请求未保存，重新执行登录命令获取新的验证码即可。
+
+## 打包自定义 Docker 镜像
+
+在功能分支代码就绪后：
+
+```bash
+docker build -t filecodebox:uploader-ip .
+```
+
+Dockerfile 会在构建时拉取固定 commit 的前端主题并安装锁定版本依赖，构建过程需要访问 GitHub、Docker Hub 与 PyPI；网络慢时同样可配置镜像或代理后重试。
