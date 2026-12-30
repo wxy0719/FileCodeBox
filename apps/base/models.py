@@ -35,6 +35,7 @@ class FileCodes(models.Model):
     is_encrypted = fields.BooleanField(default=False)
     enc_meta: Any = fields.TextField(null=True)
     burn_after_view = fields.BooleanField(default=False)
+    uploader_ip = fields.CharField(max_length=64, null=True)
 
     async def is_expired(self):
         if self.expired_at is None:
@@ -144,6 +145,7 @@ class ParcelItems(models.Model):
     content_type = fields.CharField(max_length=128, default="application/octet-stream")
     sort_order = fields.IntField(default=0)
     created_at = fields.DatetimeField(auto_now_add=True)
+    uploader_ip = fields.CharField(max_length=64, null=True)
 
 
 class CollectBoxes(models.Model):
@@ -184,6 +186,7 @@ class CollectSubmissions(models.Model):
     content_type = fields.CharField(max_length=128, default="application/octet-stream")
     sender_note = fields.CharField(max_length=200, default="")
     created_at = fields.DatetimeField(auto_now_add=True, index=True)
+    uploader_ip = fields.CharField(max_length=64, null=True)
 
 
 file_codes_pydantic = pydantic_model_creator(FileCodes, name="FileCodes")

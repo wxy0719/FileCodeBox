@@ -626,6 +626,7 @@ class FileService:
             "is_local_ref": is_local_ref(file_code),
             "is_encrypted": bool(getattr(file_code, "is_encrypted", False)),
             "burn_after_view": bool(getattr(file_code, "burn_after_view", False)),
+            "uploader_ip": getattr(file_code, "uploader_ip", None),
         }
         data.update(
             {

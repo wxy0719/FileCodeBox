@@ -93,6 +93,7 @@ async def share_text(
         is_encrypted=is_encrypted,
         enc_meta=validated_meta,
         burn_after_view=burn_after_view,
+        uploader_ip=ip,
     )
     ip_limit["upload"].add_ip(ip)
     return APIResponse(detail={"code": code})
@@ -121,6 +122,7 @@ async def share_file(
         is_encrypted=is_encrypted,
         enc_meta=validated_meta,
         burn_after_view=burn_after_view,
+        uploader_ip=ip,
     )
     ip_limit["upload"].add_ip(ip)
     return APIResponse(detail=detail)
@@ -796,7 +798,8 @@ async def complete_upload(
         raise HTTPException(400, "分片配置超限，请重新上传")
     validate_expire_style(data.expire_style)
     detail = await FileUploadService.complete_chunked_upload(
-        upload_id, chunk_info, data.expire_value, data.expire_style
+        upload_id, chunk_info, data.expire_value, data.expire_style,
+        uploader_ip=ip,
     )
     ip_limit["upload"].add_ip(ip)
     return APIResponse(detail=detail)
@@ -897,7 +900,7 @@ async def presign_upload_proxy(
 ):
     """代理模式上传，服务器转存到存储后端"""
     session = await _get_valid_session(upload_id, expected_mode="proxy")
-    code = await FileUploadService.commit_proxy_upload(session, file)
+    code = await FileUploadService.commit_proxy_upload(session, file, uploader_ip=ip)
     ip_limit["upload"].add_ip(ip)
     return APIResponse(detail={"code": code, "name": session.file_name})
 
@@ -909,7 +912,7 @@ async def presign_upload_proxy(
 async def presign_upload_confirm(upload_id: str, ip: str = Depends(ip_limit["upload"])):
     """直传确认，客户端完成S3直传后调用获取分享码"""
     session = await _get_valid_session(upload_id, expected_mode="direct")
-    code = await FileUploadService.confirm_direct_upload(session)
+    code = await FileUploadService.confirm_direct_upload(session, uploader_ip=ip)
     ip_limit["upload"].add_ip(ip)
     return APIResponse(detail={"code": code, "name": session.file_name})
 

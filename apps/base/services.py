@@ -169,6 +169,7 @@ class FileUploadService:
         file_path: str,
         expire_value: int,
         expire_style: str,
+        uploader_ip: str | None = None,
         **extra_fields,
     ) -> str:
         """统一创建FileCodes记录，返回code"""
@@ -187,6 +188,7 @@ class FileUploadService:
             expired_at=expired_at,
             expired_count=expired_count,
             used_count=used_count,
+            uploader_ip=uploader_ip,
             **extra_fields,
         )
         _emit_share_created(
@@ -208,6 +210,7 @@ class FileUploadService:
         is_encrypted: bool = False,
         enc_meta: str | None = None,
         burn_after_view: bool = False,
+        uploader_ip: str | None = None,
     ) -> str:
         """文本分享：配额预留 → 建分享记录 → 释放配额。"""
         text_size = len(text.encode("utf-8"))
@@ -230,6 +233,7 @@ class FileUploadService:
                 is_encrypted=is_encrypted,
                 enc_meta=enc_meta if is_encrypted else None,
                 burn_after_view=burn_after_view,
+                uploader_ip=uploader_ip,
             )
         finally:
             await release_storage(token)
@@ -254,6 +258,7 @@ class FileUploadService:
         is_encrypted: bool = False,
         enc_meta: str | None = None,
         burn_after_view: bool = False,
+        uploader_ip: str | None = None,
     ) -> dict[str, str]:
         """文件分享：路径生成 → 配额预留 → 存储写入 → 建分享记录，失败回滚已存文件。"""
         effective_name = "encrypted.fcbenc" if is_encrypted else (file.filename or "")
@@ -284,6 +289,7 @@ class FileUploadService:
                 is_encrypted=is_encrypted,
                 enc_meta=enc_meta if is_encrypted else None,
                 burn_after_view=burn_after_view,
+                uploader_ip=uploader_ip,
             )
         except Exception:
             await rollback_saved_file(
@@ -307,7 +313,11 @@ class FileUploadService:
 
     @staticmethod
     async def complete_chunked_upload(
-        upload_id: str, chunk_info: UploadChunk, expire_value: int, expire_style: str
+        upload_id: str,
+        chunk_info: UploadChunk,
+        expire_value: int,
+        expire_style: str,
+        uploader_ip: str | None = None,
     ) -> dict[str, str]:
         """Validate before merging. Keep intact parts retryable until publication."""
         if chunk_info.completed:
@@ -409,6 +419,7 @@ class FileUploadService:
                     uuid_file_name=safe_file_name,
                     prefix=prefix,
                     suffix=suffix,
+                    uploader_ip=uploader_ip,
                     using_db=connection,
                 )
                 chunk_info.completed = True
@@ -430,7 +441,9 @@ class FileUploadService:
 
     @staticmethod
     async def commit_proxy_upload(
-        session: PresignUploadSession, file: UploadFile
+        session: PresignUploadSession,
+        file: UploadFile,
+        uploader_ip: str | None = None,
     ) -> str:
         """预签名代理上传：配额 → 大小/类型/一致性校验 → 转存 → 建记录 → 会话清理。
 
@@ -458,6 +471,7 @@ class FileUploadService:
                 code = await FileUploadService.create_file_record(
                     session.file_name, file_size, os.path.dirname(session.save_path),
                     session.expire_value, session.expire_style,
+                    uploader_ip=uploader_ip,
                 )
                 await session.delete()
                 await release_storage(f"presign:{session.upload_id}")
@@ -474,7 +488,9 @@ class FileUploadService:
         return code
 
     @staticmethod
-    async def confirm_direct_upload(session: PresignUploadSession) -> str:
+    async def confirm_direct_upload(
+        session: PresignUploadSession, uploader_ip: str | None = None
+    ) -> str:
         """Publish only an immutable, checked snapshot, never the writable PUT key."""
         storage = FileUploadService._storage()
         path = os.path.join(os.path.dirname(session.save_path), "published").replace("\\", "/")
@@ -489,7 +505,8 @@ class FileUploadService:
             validate_header_bytes(session.file_name, None, header)
             async with in_transaction():
                 code = await FileUploadService.create_file_record(
-                    session.file_name, session.file_size, path, session.expire_value, session.expire_style
+                    session.file_name, session.file_size, path, session.expire_value, session.expire_style,
+                    uploader_ip=uploader_ip,
                 )
                 session.mode = "cleanup"
                 await session.save(update_fields=["mode"])

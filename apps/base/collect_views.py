@@ -446,6 +446,7 @@ async def submit_to_collect_box(
                 size=file_size,
                 content_type=content_type,
                 sender_note=note,
+                uploader_ip=ip,
             )
             display_name = safe_name
             kind = "file"
@@ -460,6 +461,7 @@ async def submit_to_collect_box(
                 size=file_size,
                 content_type="text/plain",
                 sender_note=note,
+                uploader_ip=ip,
             )
             display_name = "Text"
             kind = "text"

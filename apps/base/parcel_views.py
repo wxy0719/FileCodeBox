@@ -14,6 +14,7 @@ from starlette.responses import StreamingResponse
 from tortoise.expressions import F
 
 from apps.base.auth import share_required_login
+from apps.base.dependencies import get_client_ip
 from apps.base.file_validation import validate_upload_file
 from apps.base.models import ParcelItems, Parcels
 from apps.base.quota import release_storage, reserve_storage
@@ -171,6 +172,7 @@ async def init_parcel(
 @parcel_api.post("/{parcel_id}/item")
 async def upload_parcel_item(
     parcel_id: int,
+    request: Request,
     file: UploadFile = File(...),
     x_parcel_token: Optional[str] = Header(default=None),
 ):
@@ -231,6 +233,7 @@ async def upload_parcel_item(
             size=file_size,
             content_type=content_type,
             sort_order=parcel.file_count,
+            uploader_ip=get_client_ip(request),
         )
         await parcel.refresh_from_db()
     except HTTPException:
