@@ -2,7 +2,9 @@
 # 2026 is the active default theme; 2024 and 2023 are frozen (maintenance-only).
 ARG FRONTEND_2026_REPO=https://github.com/vastsa/FileCodeBoxNext.git
 ARG FRONTEND_2026_REF=a61cc7ba34f732d8e4c0e3c45d6f8eb977b04a7f
+ARG FRONTEND_2024_REPO=https://github.com/vastsa/FileCodeBoxFronted.git
 ARG FRONTEND_2024_REF=6dfc4aab9357f61c8ad8d02635d209dccc31bc03
+ARG FRONTEND_2023_REPO=https://github.com/vastsa/FileCodeBoxFronted2023.git
 ARG FRONTEND_2023_REF=81ec1cb2b525d805064dafcdedc544ba1286e29b
 
 # 2026 uses pnpm 11; keep the legacy builders on their own toolchains.
@@ -20,7 +22,9 @@ RUN git init && git remote add origin "${FRONTEND_2026_REPO}" && \
 # 前端产物与 CPU 架构无关，使用原生构建平台避免在 QEMU 中运行 Node/pnpm。
 FROM --platform=$BUILDPLATFORM node:24-alpine AS frontend-builder
 
+ARG FRONTEND_2024_REPO
 ARG FRONTEND_2024_REF
+ARG FRONTEND_2023_REPO
 ARG FRONTEND_2023_REF
 
 RUN apk add --no-cache git python3 make g++
@@ -31,7 +35,7 @@ RUN npm install --global pnpm@9.15.9
 WORKDIR /build
 
 # 克隆并构建固定版本的 2024 主题
-RUN git clone --filter=blob:none --no-checkout https://github.com/vastsa/FileCodeBoxFronted.git /build/fronted-2024 && \
+RUN git clone --filter=blob:none --no-checkout "${FRONTEND_2024_REPO}" /build/fronted-2024 && \
     cd /build/fronted-2024 && \
     git fetch --depth 1 origin "${FRONTEND_2024_REF}" && \
     git checkout --detach FETCH_HEAD && \
@@ -39,7 +43,7 @@ RUN git clone --filter=blob:none --no-checkout https://github.com/vastsa/FileCod
     VITE_GIT_COMMIT="$(git rev-parse HEAD)" pnpm run build
 
 # 克隆并构建固定版本的 2023 主题
-RUN git clone --filter=blob:none --no-checkout https://github.com/vastsa/FileCodeBoxFronted2023.git /build/fronted-2023 && \
+RUN git clone --filter=blob:none --no-checkout "${FRONTEND_2023_REPO}" /build/fronted-2023 && \
     cd /build/fronted-2023 && \
     git fetch --depth 1 origin "${FRONTEND_2023_REF}" && \
     git checkout --detach FETCH_HEAD && \
@@ -52,7 +56,9 @@ ARG APP_VERSION
 ARG VCS_REF=unknown
 ARG FRONTEND_2026_REPO
 ARG FRONTEND_2026_REF
+ARG FRONTEND_2024_REPO
 ARG FRONTEND_2024_REF
+ARG FRONTEND_2023_REPO
 ARG FRONTEND_2023_REF
 LABEL author="Lan"
 LABEL email="xzu@live.com"

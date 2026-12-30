@@ -122,14 +122,19 @@ gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key
 
 ## 前端主题改动与版本管理
 
-前端仓库 FileCodeBoxNext 也 Fork 到了 https://github.com/wxy0719/FileCodeBoxNext ，本地目录 `/Users/wuxy/ai_project/FileCodeBoxNext`：
+三个前端主题仓库均已 Fork 到 wxy0719 账号，改动分支均为 `feat/uploader-ip`：
 
-| Remote | 地址 | 用途 |
-| --- | --- | --- |
-| `origin` | https://github.com/wxy0719/FileCodeBoxNext.git | 自己的前端 Fork |
-| `upstream` | https://gh-proxy.com/https://github.com/vastsa/FileCodeBoxNext.git | 官方前端仓库（经镜像） |
+| 主题 | 本地目录 | 自己的 Fork（origin） | 官方仓库（upstream，经镜像） |
+| --- | --- | --- | --- |
+| 2026 | `/Users/wuxy/ai_project/FileCodeBoxNext` | https://github.com/wxy0719/FileCodeBoxNext.git | https://gh-proxy.com/https://github.com/vastsa/FileCodeBoxNext.git |
+| 2024 | `/Users/wuxy/ai_project/FileCodeBoxFronted` | https://github.com/wxy0719/FileCodeBoxFronted.git | https://gh-proxy.com/https://github.com/vastsa/FileCodeBoxFronted.git |
+| 2023 | `/Users/wuxy/ai_project/FileCodeBoxFronted2023` | https://github.com/wxy0719/FileCodeBoxFronted2023.git | https://gh-proxy.com/https://github.com/vastsa/FileCodeBoxFronted2023.git |
 
-前端改动分支为 `feat/uploader-ip`（与后端同名），同步官方前端更新的方式与后端相同（`git fetch upstream` → 更新 master → rebase）。
+同步官方前端更新的方式与后端相同（`git fetch upstream` → 更新 master → rebase）。各主题构建命令：
+
+- 2026：`fnm exec --using=24 -- env VITE_BASE=/themes/2026/ pnpm run build`，产物 `dist/` 复制到 `themes/2026/`
+- 2024：`fnm exec --using=24 -- env VITE_GIT_COMMIT="$(git rev-parse HEAD)" npx --yes pnpm@9.15.9 run build`，产物直接输出到 `../FileCodeBox/themes/2024/`
+- 2023：`fnm exec --using=24 -- npm run build`，产物 `dist/` 复制到 `themes/2023/`
 
 本地修改前端后重新构建主题：
 
@@ -150,12 +155,16 @@ cp -R dist /Users/wuxy/ai_project/FileCodeBox/themes/2026
 cd /Users/wuxy/ai_project/FileCodeBox
 docker build \
   --build-arg FRONTEND_2026_REPO=https://github.com/wxy0719/FileCodeBoxNext.git \
-  --build-arg FRONTEND_2026_REF=<前端功能分支最新 commit> \
+  --build-arg FRONTEND_2026_REF=<2026 前端功能分支最新 commit> \
+  --build-arg FRONTEND_2024_REPO=https://github.com/wxy0719/FileCodeBoxFronted.git \
+  --build-arg FRONTEND_2024_REF=<2024 前端功能分支最新 commit> \
+  --build-arg FRONTEND_2023_REPO=https://github.com/wxy0719/FileCodeBoxFronted2023.git \
+  --build-arg FRONTEND_2023_REF=<2023 前端功能分支最新 commit> \
   -t filecodebox:uploader-ip .
 ```
 
 说明：
 
-- `FRONTEND_2026_REPO` 默认官方前端仓库，`FRONTEND_2026_REF` 默认官方固定 commit，不传参时与官方构建一致
-- Dockerfile 仍会自动拉取并构建 2023 / 2024 旧主题与 2026 主题，构建过程需要访问 GitHub、Docker Hub 与 PyPI；网络慢时可把 `FRONTEND_2026_REPO` 换成 `https://gh-proxy.com/https://github.com/wxy0719/FileCodeBoxNext.git` 重试
-- 前端功能分支每次提交新 commit 后，重新构建镜像时更新 `FRONTEND_2026_REF` 为该 commit 即可
+- 各 `FRONTEND_*_REPO` / `FRONTEND_*_REF` 默认官方仓库与固定 commit，不传参时与官方构建一致
+- Dockerfile 会自动拉取并构建 2026 / 2024 / 2023 三个主题，构建过程需要访问 GitHub、Docker Hub 与 PyPI；网络慢时可把各 `*_REPO` 换成 `https://gh-proxy.com/https://github.com/wxy0719/<仓库名>.git` 重试
+- 前端功能分支每次提交新 commit 后，重新构建镜像时更新对应 `FRONTEND_*_REF` 即可
