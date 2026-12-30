@@ -120,12 +120,42 @@ gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key
 
 按提示在浏览器打开 https://github.com/login/device 输入一次性码完成授权。若登录时报 `dial tcp ... i/o timeout`，说明授权请求未保存，重新执行登录命令获取新的验证码即可。
 
-## 打包自定义 Docker 镜像
+## 前端主题改动与版本管理
 
-在功能分支代码就绪后：
+前端仓库 FileCodeBoxNext 也 Fork 到了 https://github.com/wxy0719/FileCodeBoxNext ，本地目录 `/Users/wuxy/ai_project/FileCodeBoxNext`：
+
+| Remote | 地址 | 用途 |
+| --- | --- | --- |
+| `origin` | https://github.com/wxy0719/FileCodeBoxNext.git | 自己的前端 Fork |
+| `upstream` | https://gh-proxy.com/https://github.com/vastsa/FileCodeBoxNext.git | 官方前端仓库（经镜像） |
+
+前端改动分支为 `feat/uploader-ip`（与后端同名），同步官方前端更新的方式与后端相同（`git fetch upstream` → 更新 master → rebase）。
+
+本地修改前端后重新构建主题：
 
 ```bash
-docker build -t filecodebox:uploader-ip .
+cd /Users/wuxy/ai_project/FileCodeBoxNext
+fnm exec --using=24 -- env VITE_BASE=/themes/2026/ pnpm run build
+rm -rf /Users/wuxy/ai_project/FileCodeBox/themes/2026
+cp -R dist /Users/wuxy/ai_project/FileCodeBox/themes/2026
 ```
 
-Dockerfile 会在构建时拉取固定 commit 的前端主题并安装锁定版本依赖，构建过程需要访问 GitHub、Docker Hub 与 PyPI；网络慢时同样可配置镜像或代理后重试。
+`themes/` 已被 `.gitignore` 与 `.dockerignore` 忽略，不会进入后端仓库或 Docker 构建上下文。
+
+## 打包自定义 Docker 镜像
+
+后端功能分支代码就绪后，构建时通过 build-arg 指定自定义前端仓库与 commit，使镜像内包含前端改动：
+
+```bash
+cd /Users/wuxy/ai_project/FileCodeBox
+docker build \
+  --build-arg FRONTEND_2026_REPO=https://github.com/wxy0719/FileCodeBoxNext.git \
+  --build-arg FRONTEND_2026_REF=<前端功能分支最新 commit> \
+  -t filecodebox:uploader-ip .
+```
+
+说明：
+
+- `FRONTEND_2026_REPO` 默认官方前端仓库，`FRONTEND_2026_REF` 默认官方固定 commit，不传参时与官方构建一致
+- Dockerfile 仍会自动拉取并构建 2023 / 2024 旧主题与 2026 主题，构建过程需要访问 GitHub、Docker Hub 与 PyPI；网络慢时可把 `FRONTEND_2026_REPO` 换成 `https://gh-proxy.com/https://github.com/wxy0719/FileCodeBoxNext.git` 重试
+- 前端功能分支每次提交新 commit 后，重新构建镜像时更新 `FRONTEND_2026_REF` 为该 commit 即可

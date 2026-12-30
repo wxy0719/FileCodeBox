@@ -1,15 +1,17 @@
 # Frontend theme revisions (single source of truth; CI reads these exact pins).
 # 2026 is the active default theme; 2024 and 2023 are frozen (maintenance-only).
+ARG FRONTEND_2026_REPO=https://github.com/vastsa/FileCodeBoxNext.git
 ARG FRONTEND_2026_REF=a61cc7ba34f732d8e4c0e3c45d6f8eb977b04a7f
 ARG FRONTEND_2024_REF=6dfc4aab9357f61c8ad8d02635d209dccc31bc03
 ARG FRONTEND_2023_REF=81ec1cb2b525d805064dafcdedc544ba1286e29b
 
 # 2026 uses pnpm 11; keep the legacy builders on their own toolchains.
 FROM --platform=$BUILDPLATFORM node:24-alpine AS locker-builder
+ARG FRONTEND_2026_REPO
 ARG FRONTEND_2026_REF
 RUN apk add --no-cache git && npm install --global pnpm@11.18.0
 WORKDIR /build/fronted-2026
-RUN git init && git remote add origin https://github.com/vastsa/FileCodeBoxNext.git && \
+RUN git init && git remote add origin "${FRONTEND_2026_REPO}" && \
     git fetch --depth 1 origin "${FRONTEND_2026_REF}" && \
     git checkout --detach FETCH_HEAD && \
     pnpm install --frozen-lockfile && VITE_BASE=/themes/2026/ pnpm run build
@@ -48,6 +50,7 @@ RUN git clone --filter=blob:none --no-checkout https://github.com/vastsa/FileCod
 FROM python:3.12-slim-bookworm
 ARG APP_VERSION
 ARG VCS_REF=unknown
+ARG FRONTEND_2026_REPO
 ARG FRONTEND_2026_REF
 ARG FRONTEND_2024_REF
 ARG FRONTEND_2023_REF
