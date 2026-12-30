@@ -56,7 +56,7 @@ from apps.base.views import (
     get_code_file_by_code,
 )
 from core.logger import logger
-from core.settings import settings
+from core.settings import PUBLIC_BASE_PATH, settings
 from core.storage import FileStorageInterface, StoredFile, storages
 from core.utils import get_now, get_select_token, sanitize_filename
 from core.webhooks import emit_webhook_event
@@ -261,7 +261,7 @@ def _tool_definitions() -> list[dict]:
 
 
 def _share_result(request: Request, code: str, name: str) -> dict:
-    base_url = str(request.base_url).rstrip("/")
+    base_url = str(request.base_url).rstrip("/") + PUBLIC_BASE_PATH
     encoded = quote(code, safe="")
     share_url = f"{base_url}/#/?code={encoded}"
     markdown_name = html.escape(name).replace("[", "\\[").replace("]", "\\]")
@@ -310,7 +310,7 @@ async def _handle_pickup_code(request: Request, arguments: dict) -> dict:
         raise ValueError("code 不能为空")
     max_chars = max(256, min(100000, int(arguments.get("max_text_chars", 32000))))
     include_b64 = bool(arguments.get("include_binary_base64", False))
-    base_url = str(request.base_url).rstrip("/")
+    base_url = str(request.base_url).rstrip("/") + PUBLIC_BASE_PATH
 
     has, file_code = await get_code_file_by_code(code)
     if has:
@@ -490,7 +490,7 @@ async def _handle_share_parcel(request: Request, arguments: dict) -> dict:
             "expired_count": expired_count,
         },
     )
-    base_url = str(request.base_url).rstrip("/")
+    base_url = str(request.base_url).rstrip("/") + PUBLIC_BASE_PATH
     res = _share_result(request, code, title or f"{len(prepared)} files")
     key = await get_select_token(f"parcel:{code.upper()}", offset=0)
     res["zip_url"] = f"{base_url}/parcel/{quote(code, safe='')}/zip?key={quote(key, safe='')}"
@@ -527,7 +527,7 @@ async def _handle_create_drop_slot(request: Request, arguments: dict) -> dict:
         expires_at=expires_at,
         is_closed=False,
     )
-    base_url = str(request.base_url).rstrip("/")
+    base_url = str(request.base_url).rstrip("/") + PUBLIC_BASE_PATH
     return {
         "drop_code": drop_code,
         "drop_url": f"{base_url}/#/drop/{quote(drop_code, safe='')}",
@@ -555,7 +555,7 @@ async def _handle_check_drop_slot(request: Request, arguments: dict) -> dict:
         await box.refresh_from_db()
 
     submissions = await CollectSubmissions.filter(box_id=box.id).order_by("-created_at", "-id").all()
-    base_url = str(request.base_url).rstrip("/")
+    base_url = str(request.base_url).rstrip("/") + PUBLIC_BASE_PATH
     encoded_token = quote(raw_token, safe="")
     return {
         "drop_code": box.drop_code,
@@ -609,7 +609,7 @@ async def _handle_create_upload_ticket(request: Request, arguments: dict) -> dic
         expire_style=expire_style,
         expires_at=time.monotonic() + TICKET_TTL_SECONDS,
     )
-    base_url = str(request.base_url).rstrip("/")
+    base_url = str(request.base_url).rstrip("/") + PUBLIC_BASE_PATH
     upload_url = f"{base_url}/mcp/upload/{ticket}"
     return {
         "ticket": ticket,

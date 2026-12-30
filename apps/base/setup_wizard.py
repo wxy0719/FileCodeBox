@@ -10,7 +10,7 @@ from typing import Any
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 
-from core.settings import DEFAULT_CONFIG, settings
+from core.settings import DEFAULT_CONFIG, PUBLIC_BASE_PATH, settings
 from core.version import APP_VERSION
 
 
@@ -951,7 +951,7 @@ def build_setup_page(error: str = "", form: dict | None = None) -> str:
       <h1>初始化 FileCodeBox</h1>
     </div>
 
-    <form method="post" action="/setup" autocomplete="off" id="setup-form">
+    <form method="post" action="{PUBLIC_BASE_PATH}/setup" autocomplete="off" id="setup-form">
       {error_block}
       <div class="alert" id="client-alert" role="alert" hidden></div>
 
@@ -1284,7 +1284,7 @@ def build_setup_success_page() -> str:
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="refresh" content="2;url=/#/admin">
+  <meta http-equiv="refresh" content="2;url={PUBLIC_BASE_PATH}/#/admin">
   <title>初始化完成 · FileCodeBox</title>
   {_theme_init_script()}
   <style>
@@ -1400,13 +1400,13 @@ def build_setup_success_page() -> str:
     <p>正在前往后台…</p>
     <div class="progress" aria-hidden="true"><span></span></div>
     <div class="actions">
-      <a href="/#/admin" class="btn-primary">
+      <a href="{PUBLIC_BASE_PATH}/#/admin" class="btn-primary">
         <span>进入管理后台</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M5 12h14m-6-6 6 6-6 6"/>
         </svg>
       </a>
-      <a href="/" class="btn-ghost">返回前台</a>
+      <a href="{PUBLIC_BASE_PATH}/" class="btn-ghost">返回前台</a>
     </div>
   </main>
 </body>

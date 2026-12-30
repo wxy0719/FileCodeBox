@@ -132,9 +132,11 @@ gh auth login --hostname github.com --git-protocol https --web --skip-ssh-key
 
 同步官方前端更新的方式与后端相同（`git fetch upstream` → 更新 master → rebase）。各主题构建命令：
 
-- 2026：`fnm exec --using=24 -- env VITE_BASE=/themes/2026/ pnpm run build`，产物 `dist/` 复制到 `themes/2026/`
-- 2024：`fnm exec --using=24 -- env VITE_GIT_COMMIT="$(git rev-parse HEAD)" npx --yes pnpm@9.15.9 run build`，产物直接输出到 `../FileCodeBox/themes/2024/`
-- 2023：`fnm exec --using=24 -- npm run build`，产物 `dist/` 复制到 `themes/2023/`
+- 2026：`fnm exec --using=24 -- env VITE_BASE=/filebox/themes/2026/ VITE_API_BASE=/filebox pnpm run build`，产物 `dist/` 复制到 `themes/2026/`
+- 2024：`fnm exec --using=24 -- env VITE_BASE=/filebox/themes/2024/ VITE_API_BASE_URL_PROD=/filebox VITE_GIT_COMMIT="$(git rev-parse HEAD)" npx --yes pnpm@9.15.9 run build`，产物直接输出到 `../FileCodeBox/themes/2024/`
+- 2023：`fnm exec --using=24 -- env VITE_BASE=/filebox/themes/2023/ VITE_API_BASE=/filebox npm run build`，产物 `dist/` 复制到 `themes/2023/`
+
+三套主题按 `/filebox/` 路径前缀构建；FileCodeBox 后端通过环境变量 `PUBLIC_BASE_PATH=/filebox` 适配 setup 页面、PWA manifest、跳转及分享链接，Nginx 需将 `/filebox/` 去掉前缀后转发到后端。
 
 本地修改前端后重新构建主题：
 

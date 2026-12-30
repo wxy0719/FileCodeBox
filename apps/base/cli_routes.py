@@ -26,7 +26,7 @@ from apps.base.views import (
     get_code_file_by_code,
 )
 from core.response import APIResponse
-from core.settings import settings
+from core.settings import PUBLIC_BASE_PATH, settings
 from core.storage import FileStorageInterface, build_attachment_headers, storages
 from core.utils import sanitize_filename
 
@@ -140,7 +140,7 @@ def _base_name_from_raw(raw_name: str, fallback: str) -> str:
 
 
 def _build_cli_detail(request: Request, code: str, name: str, kind: str, size: int) -> dict[str, Any]:
-    base_url = str(request.base_url).rstrip("/")
+    base_url = str(request.base_url).rstrip("/") + PUBLIC_BASE_PATH
     encoded = quote(code, safe="")
     share_url = f"{base_url}/#/?code={encoded}"
     raw_url = f"{base_url}/raw/{encoded}"

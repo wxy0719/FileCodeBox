@@ -15,6 +15,18 @@ if not data_root.exists():
     data_root.mkdir(parents=True, exist_ok=True)
 
 
+def _normalize_public_base_path(value: str) -> str:
+    value = (value or "").strip().rstrip("/")
+    if not value:
+        return ""
+    if not value.startswith("/"):
+        value = "/" + value
+    return value
+
+
+PUBLIC_BASE_PATH = _normalize_public_base_path(os.environ.get("PUBLIC_BASE_PATH", ""))
+
+
 Flag = Annotated[int, Field(ge=0, le=1)]
 Count = Annotated[int, Field(ge=1, le=2**31 - 1)]
 Expiry = Literal["day", "hour", "minute", "forever", "count"]

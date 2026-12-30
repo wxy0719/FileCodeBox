@@ -19,7 +19,7 @@ from apps.base.setup_wizard import (
     setup_response,
 )
 from core.response import APIResponse
-from core.settings import BASE_DIR, DEFAULT_CONFIG, settings
+from core.settings import BASE_DIR, DEFAULT_CONFIG, PUBLIC_BASE_PATH, settings
 from core.version import APP_VERSION
 
 router = APIRouter()
@@ -29,7 +29,7 @@ router = APIRouter()
 @router.get("/setup/", include_in_schema=False)
 async def setup_page():
     if is_runtime_initialized():
-        return RedirectResponse(url="/", status_code=303)
+        return RedirectResponse(url=f"{PUBLIC_BASE_PATH}/", status_code=303)
     return setup_response(build_setup_page())
 
 
@@ -37,7 +37,7 @@ async def setup_page():
 @router.post("/setup/", include_in_schema=False)
 async def setup_submit(request: Request):
     if is_runtime_initialized():
-        return RedirectResponse(url="/", status_code=303)
+        return RedirectResponse(url=f"{PUBLIC_BASE_PATH}/", status_code=303)
 
     data = await read_setup_payload(request)
     admin_password = data.get("admin_password")
@@ -60,7 +60,7 @@ async def setup_submit(request: Request):
         return setup_response(build_setup_page(str(exc), data), 400)
 
     if "application/json" in request.headers.get("accept", ""):
-        return APIResponse(detail={"ok": True, "admin": "/#/admin"})
+        return APIResponse(detail={"ok": True, "admin": f"{PUBLIC_BASE_PATH}/#/admin"})
     return setup_response(build_setup_success_page())
 
 def resolve_named_theme_root(theme_name: str) -> Path:
@@ -268,16 +268,16 @@ async def pwa_manifest():
     site_name = str(settings.name or "FileCodeBox").split(" - ")[0].strip() or "FileCodeBox"
     theme_key = str(settings.themes_select or "").strip("/")
     icon_src = (
-        f"/{theme_key}/assets/favicon.svg"
+        f"{PUBLIC_BASE_PATH}/{theme_key}/assets/favicon.svg"
         if theme_key.startswith("themes/")
-        else "/assets/favicon.svg"
+        else f"{PUBLIC_BASE_PATH}/assets/favicon.svg"
     )
     manifest = {
         "name": str(settings.name or "FileCodeBox"),
         "short_name": site_name[:16],
         "description": str(settings.description or "Lightweight self-hosted file locker"),
-        "start_url": "/",
-        "scope": "/",
+        "start_url": f"{PUBLIC_BASE_PATH}/",
+        "scope": f"{PUBLIC_BASE_PATH}/",
         "display": "standalone",
         "theme_color": "#121211",
         "background_color": "#f2f1ec",
@@ -290,7 +290,7 @@ async def pwa_manifest():
             }
         ],
         "share_target": {
-            "action": "/share-target",
+            "action": f"{PUBLIC_BASE_PATH}/share-target",
             "method": "POST",
             "enctype": "multipart/form-data",
             "params": {
@@ -328,7 +328,7 @@ async def service_worker():
 
 @router.api_route("/share-target", methods=["GET", "POST"], include_in_schema=False)
 async def share_target_fallback():
-    return RedirectResponse(url="/#/send", status_code=303)
+    return RedirectResponse(url=f"{PUBLIC_BASE_PATH}/#/send", status_code=303)
 
 
 @router.post("/")

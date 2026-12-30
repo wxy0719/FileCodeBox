@@ -36,7 +36,7 @@ from apps.base.mcp import router as mcp_router
 from core.database import db_startup_lock, init_db
 from core.errors import StorageError
 from core.logger import get_log_level_name, is_access_log_enabled, logger
-from core.settings import SERVER_CONFIG, settings
+from core.settings import PUBLIC_BASE_PATH, SERVER_CONFIG, settings
 from core.version import APP_VERSION
 from core.webhooks import shutdown_webhooks
 
@@ -123,7 +123,7 @@ async def refresh_settings_middleware(request, call_next):
                 "code": 428,
                 "message": "系统未初始化，请先完成初始化",
                 "msg": "系统未初始化，请先完成初始化",
-                "detail": {"setup": "/setup"},
+                "detail": {"setup": f"{PUBLIC_BASE_PATH}/setup"},
             },
         )
     return await call_next(request)
